@@ -132,41 +132,32 @@ function render(now) {
   requestAnimationFrame(render);
 }
 requestAnimationFrame(render);
-// --- Ambient Audio Trigger (Direct Load) ---
+// --- Ambient Audio Trigger (DOM <audio> Element) ---
 (function initAmbientAudio() {
-  const TARGET_VOLUME = 0.35;
-  const audio = new Audio('./song.mp3');
-  audio.loop = true;
-  audio.preload = 'auto';
-  audio.volume = 0;
+  const audio = document.getElementById('bg-song');
+  if (!audio) return;
 
+  audio.volume = 0.35;
   let started = false;
 
-  function unlockAndFadeIn() {
+  function startAudio() {
     if (started) return;
     started = true;
 
-    audio.play().then(() => {
-      const step = TARGET_VOLUME / 25;
-      const fade = setInterval(() => {
-        if (audio.volume + step >= TARGET_VOLUME) {
-          audio.volume = TARGET_VOLUME;
-          clearInterval(fade);
-        } else {
-          audio.volume += step;
-        }
-      }, 100);
-
-      window.removeEventListener('pointerdown', unlockAndFadeIn);
-      window.removeEventListener('touchstart', unlockAndFadeIn);
-      window.removeEventListener('click', unlockAndFadeIn);
-    }).catch(err => {
-      started = false;
-      console.warn('Audio waiting for interaction or missing file:', err);
-    });
+    const p = audio.play();
+    if (p !== undefined) {
+      p.then(() => {
+        window.removeEventListener('pointerdown', startAudio);
+        window.removeEventListener('touchstart', startAudio);
+        window.removeEventListener('click', startAudio);
+      }).catch(err => {
+        started = false;
+        console.error('Playback blocked or file missing:', err);
+      });
+    }
   }
 
-  window.addEventListener('pointerdown', unlockAndFadeIn, { passive: true });
-  window.addEventListener('touchstart', unlockAndFadeIn, { passive: true });
-  window.addEventListener('click', unlockAndFadeIn, { passive: true });
+  window.addEventListener('pointerdown', startAudio, { capture: true, passive: true });
+  window.addEventListener('touchstart', startAudio, { capture: true, passive: true });
+  window.addEventListener('click', startAudio, { capture: true, passive: true });
 })();
