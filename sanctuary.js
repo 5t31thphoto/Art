@@ -132,3 +132,53 @@ function render(now) {
   requestAnimationFrame(render);
 }
 requestAnimationFrame(render);
+// --- Ambient Audio Trigger (auto-detects song.mp3 / .ogg / .wav / .m4a) ---
+(function initAmbientAudio() {
+  const TARGET_VOLUME = 0.35;
+  const EXTENSIONS = ['mp3', 'ogg', 'wav', 'm4a'];
+  let audio = null;
+  let started = false;
+
+  // Probe for whichever "song.*" file exists in the repo
+  (async () => {
+    for (const ext of EXTENSIONS) {
+      const url = `./song.${ext}`;
+      try {
+        const res = await fetch(url, { method: 'HEAD' });
+        if (res.ok) {
+          audio = new Audio(url);
+          audio.loop = true;
+          audio.volume = 0;
+          break;
+        }
+      } catch (_) {}
+    }
+  })();
+
+  function unlockAndFadeIn() {
+    if (started || !audio) return;
+    started = true;
+
+    audio.play().then(() => {
+      // Smooth 2.5-second fade-in so it feels atmospheric rather than jarring
+      const step = TARGET_VOLUME / 25;
+      const fade = setInterval(() => {
+        if (audio.volume + step >= TARGET_VOLUME) {
+          audio.volume = TARGET_VOLUME;
+          clearInterval(fade);
+        } else {
+          audio.volume += step;
+        }
+      }, 100);
+
+      window.removeEventListener('pointerdown', unlockAndFadeIn);
+      window.removeEventListener('touchstart', unlockAndFadeIn);
+    }).catch(() => {
+      started = false;
+    });
+  }
+
+  window.addEventListener('pointerdown', unlockAndFadeIn, { passive: true });
+  window.addEventListener('touchstart', unlockAndFadeIn, { passive: true });
+})();
+
