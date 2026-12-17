@@ -1,4 +1,4 @@
-const IMAGE_FILE = './sanctuary.png';
+const IMAGE_FILE = './sanctuary.jpg';
 
 const canvas = document.getElementById('glcanvas');
 const gl = canvas.getContext('webgl', { alpha: false, antialias: true });
